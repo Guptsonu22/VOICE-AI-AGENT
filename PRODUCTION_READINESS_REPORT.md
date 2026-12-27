@@ -38,7 +38,7 @@
 
 1. **Replace External Keys in `.env` (Excluded from Git)**:
    - Supply a funded `OPENAI_API_KEY` (current key returns `429 credit_balance_exhausted`).
-   - Supply a valid `LANGCHAIN_API_KEY` with LangSmith ingest permission (current key returns `403 Forbidden`) to capture the two cloud trace links.
+   - Supply an active `LANGCHAIN_API_KEY` (plus `LANGSMITH_WORKSPACE_ID` if using an org/multi-workspace `lsv2_tr_` or `lsv2_sk_` key) on `https://api.smith.langchain.com` (current `.env` key returns `403 Forbidden` across US/EU/APAC endpoints and note `lsv2_tr_` keys are write-only and cannot read back trace URLs via `GET /runs/<id>`).
 2. **Set `API_AUTH_KEY`** in production `.env` and enable TLS termination behind a reverse proxy (Nginx / Caddy / Cloud Load Balancer).
 3. **Verify Full Container Boot on Target Docker Host**: Run `docker compose up --build -d` on a machine with an active Docker engine daemon (since Docker Desktop was offline during local audit).
 4. **Add Distributed / Redis Rate Limiter & Persistent LangGraph Checkpointer** (`PostgresSaver`) before scaling horizontally beyond 1 backend worker (`InMemoryRateLimiter`, `IdempotencyCache`, and `MemorySaver` are per-process).

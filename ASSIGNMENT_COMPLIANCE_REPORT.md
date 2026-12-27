@@ -15,7 +15,7 @@
 | 5 | **LangChain Integration** | **PASS** | Genuinely uses `ChatOpenAI.with_structured_output`, `ChatPromptTemplate`, `RecursiveCharacterTextSplitter`, `Document`, `OpenAIEmbeddings`, & `LocalTfidfEmbeddings` fallback |
 | 6 | **RAG FAQ & Price List** | **PASS** | `backend/app/rag/knowledge_base.py` backed by `data/faq.md` & `data/price_list.md`; returns exact non-hallucination refusal + escalation for unconfirmed repair cost (`Case 7`) |
 | 7 | **Human Handoff System** | **PASS** | `backend/app/agents/handoff_agent.py` + `/api/handoffs` (`GET`/`PATCH`) + React `HumanHandoffPage` filtering and updating resolution status in PG & MongoDB |
-| 8 | **LangSmith Integration** | **PARTIALLY IMPLEMENTED** | `LANGCHAIN_TRACING_V2`, `LANGCHAIN_PROJECT=shramii-voice-ai-agent`, callback trace UUIDs, & config wired; local `.env` key returned `HTTP 403 Forbidden` from LangSmith ingest API (awaiting valid external key) |
+| 8 | **LangSmith Integration** | **PARTIALLY IMPLEMENTED** | `LANGCHAIN_TRACING_V2=true`, `LANGCHAIN_ENDPOINT=https://api.smith.langchain.com`, `LANGCHAIN_PROJECT=shramii-voice-ai-agent`, optional `LANGSMITH_WORKSPACE_ID` pass-through, and SDK `run_id=trace_id` wired; current `.env` key (`lsv2_...`, len `51`) returned `HTTP 403 Forbidden` across `/runs`, `/runs/multipart`, and `/sessions` (external auth/workspace block) |
 | 9 | **PostgreSQL (7 Tables)** | **PASS** | Live PostgreSQL `18.3` running `customers`, `technicians`, `appointments`, `waiting_list`, `call_responses`, `technician_schedules`, `human_handoffs`; `alembic check` zero drift |
 | 10 | **MongoDB (4 Collections)** | **PASS** | Live MongoDB running `call_transcripts`, `extracted_customer_details`, `agent_decision_logs`, `human_handoff_cases` with compound & unique indexes |
 | 11 | **Three Technicians** | **PASS** | `T001 (Rajesh Kumar)`, `T002 (Amit Verma)`, `T003 (Priya Nair)` seeded and displayed in 3 schedule columns |
@@ -30,8 +30,8 @@
 | 20 | **One-Page Integration Design** | **PASS** | `docs/integration_design.md` documents architecture diagram, REST/webhook specs, auth, retries, idempotency, DB mapping, & duplicate-booking prevention |
 | 21 | **README & Documentation** | **PASS** | `README.md`, `docs/architecture.md`, `docs/agent_flow.md`, `docs/api_documentation.md` verified |
 | 22 | **Three-Minute Demo Preparation** | **PARTIALLY IMPLEMENTED** | Step-by-step narration & click script completed in `docs/demo_script.md`; recording the actual video file is a manual step for the presenter |
-| 23 | **Successful LangSmith Trace** | **NOT TESTABLE LOCALLY** | Cloud trace cannot be generated until valid `LANGCHAIN_API_KEY` replaces `.env` key returning `403`; UUID `trace_id` persists locally in MongoDB |
-| 24 | **Failed / Escalated LangSmith Trace** | **NOT TESTABLE LOCALLY** | Cloud trace cannot be generated until valid `LANGCHAIN_API_KEY` replaces `.env` key returning `403`; escalated `human_handoff` spans execute and persist locally |
+| 23 | **Successful LangSmith Trace** | **NOT TESTABLE LOCALLY** | Cloud ingest `POST /runs/multipart` returned `HTTP 403 Forbidden`; local execution persisted real MongoDB trace `953ff15d-2286-401d-8820-c4417b3c9ce3` (`C001` -> `T001`, `14:00-16:00`) |
+| 24 | **Failed / Escalated LangSmith Trace** | **NOT TESTABLE LOCALLY** | Cloud ingest `POST /runs/multipart` returned `HTTP 403 Forbidden`; local burning-smell escalation persisted real MongoDB trace `b7574acb-706b-4f35-8a60-cc5790b43747` (`C003` -> `human_handoff`) |
 
 ---
 
