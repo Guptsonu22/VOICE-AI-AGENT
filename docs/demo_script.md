@@ -34,24 +34,33 @@
 
 When you have a LangSmith API key:
 
-1. Add keys to `.env`:
+1. Add keys to `.env` (already included in `.env.example`):
    ```env
    LANGCHAIN_TRACING_V2=true
    LANGCHAIN_API_KEY=<your-langsmith-api-key>
+   LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
    LANGCHAIN_PROJECT=shramii-voice-ai-agent
    OPENAI_API_KEY=<your-openai-api-key>   # optional if using OpenAI LLM/Embeddings
    OPENAI_BASE_URL=                       # optional for OpenAI-compatible endpoints
    ```
-2. Restart the FastAPI backend (`uvicorn app.main:app --host 127.0.0.1 --port 8000`).
-3. **Trace 1 — Successful Confirmation & Technician Assignment**:
-   - Reset demo data (`POST /api/reset-demo-data`).
+   > **Auth Note**: Use a valid LangSmith Personal Access Token (`lsv2_pt_...`) or Workspace/Service Key authorized for `https://api.smith.langchain.com` (for EU accounts, set `LANGCHAIN_ENDPOINT=https://eu.api.smith.langchain.com`). If LangSmith logs `403 Forbidden` on `/runs/multipart` or `/sessions`, rotate the key and restart Uvicorn so `Settings()` reloads `.env`.
+2. Restart the FastAPI backend cleanly so the live process picks up `.env`:
+   ```powershell
+   # From d:\VOICE AI AGENT\backend
+   & "d:\VOICE AI AGENT\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+3. **Verify Cloud Auth Before Capturing Traces**:
+   - Open `GET /api/monitoring/logs` (or **System Monitor** in the dashboard) and confirm `LANGCHAIN_TRACING_V2=true`, endpoint `https://api.smith.langchain.com`, and project `shramii-voice-ai-agent`.
+   - Confirm `/api/v1/sessions` and `/runs/multipart` do not return `401`/`403` in Uvicorn logs.
+4. **Trace 1 — Successful Confirmation & Technician Assignment**:
+   - Click **Reset Demo Data (10 / 3 / 4)** (`POST /api/reset-demo-data`).
    - Start call for `C001` (`POST /api/calls/start`), press `1` (`POST /api/calls/simulate`), and submit complete details (`POST /api/details/collect`: `"My washing machine is not draining water. Near City Mall. 14:00-16:00 please."`).
-   - Copy the returned `trace_id` and open `https://smith.langchain.com` -> Project `shramii-voice-ai-agent`.
-4. **Trace 2 — Escalated Interaction (Safety Hazard or Unknown Pricing)**:
-   - Submit `"There is a burning smell and smoke coming from my refrigerator"` for `C003` OR query `"How much will the repair cost?"` via `POST /api/rag/query`.
-   - Open the second trace in LangSmith showing the `human_handoff` conditional branch and share both public trace URLs.
+   - Copy the returned `trace_id` from MongoDB / UI and inspect that run in `https://smith.langchain.com` -> Project `shramii-voice-ai-agent`.
+5. **Trace 2 — Urgent Burning-Smell Escalation Interaction**:
+   - For an active customer (e.g., `C003`, confirm with `1`, then submit `"There is a burning smell and smoke coming from my refrigerator!"` via `POST /api/details/collect`), triggering `urgency="urgent"` -> `human_handoff` -> `save_results`.
+   - Copy the second returned `trace_id`, verify it in LangSmith project `shramii-voice-ai-agent`, and record both real trace URLs after visual verification.
 
-> **Important**: Never fabricate LangSmith URLs before running with a live `LANGCHAIN_API_KEY`. When offline, every run still records a real UUID `trace_id` in MongoDB `agent_decision_logs`.
+> **Important**: Never fabricate LangSmith URLs before verifying HTTP `200/202` ingestion and run lookup against the LangSmith API. When cloud auth is unavailable, every execution still persists a unique UUID `trace_id` locally in MongoDB `agent_decision_logs`.
 
 ---
 

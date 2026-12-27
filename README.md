@@ -116,7 +116,7 @@ shramii-voice-ai-agent/
 │   │   ├── schemas/         # Pydantic structured output & API DTOs
 │   │   ├── services/        # LLM extraction + multilingual fallback & orchestrator
 │   │   └── main.py
-│   ├── tests/               # 23 tests: 8 mandatory cases + 5 LangGraph node tests + 10 DB/API/RAG tests
+│   ├── tests/               # 34 tests: 8 mandatory cases, 5 graph tests, 10 API/DB, 11 security/concurrency
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── Dockerfile
@@ -129,8 +129,12 @@ shramii-voice-ai-agent/
 │   │   ├── types/
 │   │   ├── App.tsx
 │   │   └── vite-env.d.ts
+│   ├── tests/               # 6 Vitest + Testing Library component/UX unit tests
 │   ├── package.json
 │   └── Dockerfile
+├── e2e/
+│   ├── tests/dashboard.spec.ts # Playwright E2E browser workflow test
+│   └── playwright.config.ts
 ├── data/
 │   ├── faq.md               # Service policies, hours, safety & warranty FAQ
 │   ├── price_list.md        # Diagnostic visit fee list (with explicit pricing boundaries)
@@ -192,12 +196,22 @@ shramii-voice-ai-agent/
 
 ## 6. Running Automated Tests
 
-All 8 mandatory assignment scenarios, all 6 LangGraph node/router unit tests, SQLAlchemy ORM/Alembic checks, RAG grounding, and PostgreSQL double-booking constraints (**23 tests total**) are verified via Pytest:
+All 8 mandatory assignment scenarios, LangGraph node/router unit tests, SQLAlchemy ORM/Alembic checks, RAG grounding, PostgreSQL multi-thread double-booking concurrency, and OWASP API/AI security checks (**34 backend Pytest tests**, **6 frontend Vitest tests**, and **1 Playwright E2E flow**) are verified:
 
 ```bash
+# Backend lint + full Pytest suite
 cd backend
 ruff check app tests alembic
 pytest -v
+
+# Frontend TypeScript + Vitest component suite
+cd ../frontend
+npx tsc --noEmit
+npm test
+
+# End-to-End Playwright browser suite (with backend & frontend running)
+cd ../e2e
+npx playwright test --reporter=list
 ```
 
 | Case | Scenario | Verified Behavior |
@@ -215,6 +229,6 @@ pytest -v
 
 ## 7. LangSmith & Documentation
 
-- Configure `LANGCHAIN_TRACING_V2=true`, `LANGCHAIN_API_KEY`, and `LANGCHAIN_PROJECT=shramii-voice-ai-agent` in `.env`.
-- See [`docs/demo_script.md`](docs/demo_script.md) for generating the two required traces (one successful confirmation & assignment, one safety/pricing escalation).
+- Configure `LANGCHAIN_TRACING_V2=true`, `LANGCHAIN_API_KEY`, `LANGCHAIN_ENDPOINT=https://api.smith.langchain.com`, and `LANGCHAIN_PROJECT=shramii-voice-ai-agent` in `.env` (restart Uvicorn after updating `.env`).
+- See [`docs/demo_script.md`](docs/demo_script.md) for verifying LangSmith cloud authentication and generating the two required traces (one successful confirmation & assignment, one burning-smell urgent escalation).
 - See [`docs/integration_design.md`](docs/integration_design.md) for the one-page booking-platform integration architecture.
