@@ -27,22 +27,25 @@ test.describe("Shramii Voice AI Dashboard E2E", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: /Wrong Key \(7\) • Case 1/i }).click();
-    await expect(page.getByText(/Wrong Key/i).first()).toBeVisible();
+    await expect(page.getByText(/Invalid option/i)).toBeVisible();
+    await expect(page.locator("span", { hasText: /^Wrong Key$/ })).toBeVisible();
 
     await page.getByRole("button", { name: /Press 1 • Confirm/i }).click();
-    await expect(page.getByText(/Confirmed/i).first()).toBeVisible();
+    await expect(page.getByText(/Thank you for confirming/i)).toBeVisible();
+    await expect(page.locator("span", { hasText: /^Confirmed$/ })).toBeVisible();
 
     // 3. Detail Extraction: Case 6 burning smell urgency + human handoff
     await page.getByRole("button", { name: /Detail Extraction/i }).first().click();
     await page.getByRole("button", { name: /Case 6: Burning Smell/i }).click();
-    await expect(page.getByText(/URGENT/i).first()).toBeVisible();
+    await expect(page.getByText(/switch off the power supply/i)).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("span", { hasText: /^URGENT$/ }).first()).toBeVisible();
 
     // 4. Tech Scheduling: 3 technicians visible & 0 conflicts
     await page.getByRole("button", { name: /Tech Scheduling/i }).first().click();
     await expect(page.getByText(/Tomorrow's Technician Schedule/i)).toBeVisible();
-    await expect(page.getByText(/Rajesh Kumar/i)).toBeVisible();
-    await expect(page.getByText(/Amit Verma/i)).toBeVisible();
-    await expect(page.getByText(/Priya Nair/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rajesh Kumar" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Amit Verma" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Priya Nair" })).toBeVisible();
 
     // 5. Human Handoff Dashboard
     await page.getByRole("button", { name: /Human Handoff/i }).first().click();
