@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AlertOctagon, BookOpen, CheckCircle2, Search } from "lucide-react";
+import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { api } from "../services/api";
 import type { Customer, RAGAnswerResult, RAGChunk } from "../types";
 
@@ -25,17 +26,22 @@ export const RagKnowledgePage: React.FC<RagKnowledgePageProps> = ({
   const [result, setResult] = useState<RAGAnswerResult | null>(null);
   const [sources, setSources] = useState<Array<{ filename: string; title: string; content: string }>>([]);
   const [chunks, setChunks] = useState<RAGChunk[]>([]);
+  const [docsLoading, setDocsLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setDocsLoading(true);
     api
       .getRagDocuments()
       .then((res) => {
         setSources(res.sources);
         setChunks(res.chunks);
       })
-      .catch(() => {});
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : "Failed to load RAG documents");
+      })
+      .finally(() => setDocsLoading(false));
   }, []);
 
   const handleSearch = async (qText?: string) => {
@@ -182,7 +188,10 @@ export const RagKnowledgePage: React.FC<RagKnowledgePageProps> = ({
       )}
 
       {/* Source Knowledge Base Documents */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {docsLoading ? (
+        <LoadingSkeleton label="Loading FAQ and price list documents..." />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {sources.map((src) => (
           <div key={src.filename} className="bg-white rounded-xl border border-[#DEDAD0] p-5 space-y-3">
             <div className="flex items-center justify-between">
@@ -201,7 +210,8 @@ export const RagKnowledgePage: React.FC<RagKnowledgePageProps> = ({
             </pre>
           </div>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

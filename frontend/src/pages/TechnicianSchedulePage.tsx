@@ -1,16 +1,19 @@
 import React, { useState } from "react";
 import { AlertCircle, CheckCircle2, Clock, ShieldCheck, UserPlus } from "lucide-react";
+import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { StatusBadge } from "../components/StatusBadge";
 import { api } from "../services/api";
 import type { TechnicianScheduleResponse } from "../types";
 
 interface TechnicianSchedulePageProps {
   scheduleData: TechnicianScheduleResponse | null;
+  loading: boolean;
   onDataMutated: () => void;
 }
 
 export const TechnicianSchedulePage: React.FC<TechnicianSchedulePageProps> = ({
   scheduleData,
+  loading,
   onDataMutated,
 }) => {
   const [selectedSlot, setSelectedSlot] = useState("14:00-16:00");
@@ -19,10 +22,13 @@ export const TechnicianSchedulePage: React.FC<TechnicianSchedulePageProps> = ({
   const [actionMsg, setActionMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  if (loading && !scheduleData) {
+    return <LoadingSkeleton label="Loading technician roster and slot availability..." />;
+  }
   if (!scheduleData) {
     return (
-      <div className="p-8 text-center text-slate-500 font-mono-code text-sm">
-        Loading technician roster and slot availability...
+      <div className="bg-white rounded-xl border border-[#DEDAD0] p-10 text-center text-sm text-slate-500">
+        Unable to load technician schedule. Verify backend connectivity and click Retry.
       </div>
     );
   }

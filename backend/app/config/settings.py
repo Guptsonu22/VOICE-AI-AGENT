@@ -30,9 +30,16 @@ class Settings(BaseSettings):
     # LLM settings
     llm_provider: str = "openai"
     openai_api_key: str = ""
+    openai_base_url: str = ""
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
     llm_temperature: float = 0.0
+    llm_timeout_seconds: float = 15.0
+
+    # Security & Rate Limiting (API_AUTH_KEY optional in local dev; enforced when non-empty)
+    api_auth_key: str = ""
+    rate_limit_per_minute: int = 240
+    max_request_body_bytes: int = 1_048_576
 
     # LangSmith observability
     langchain_tracing_v2: bool = True

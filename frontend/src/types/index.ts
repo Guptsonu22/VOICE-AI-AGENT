@@ -280,4 +280,10 @@ export interface MonitoringResponse {
   transcripts: Array<Record<string, unknown>>;
   handoff_cases: Array<Record<string, unknown>>;
   recent_call_responses: Array<Record<string, unknown>>;
+  demo_queries?: {
+    postgres_schedule_sql: string;
+    postgres_schedule_result: TechnicianColumn[];
+    mongodb_handoffs_query: string;
+    mongodb_handoffs_result: Array<Record<string, unknown>>;
+  };
 }

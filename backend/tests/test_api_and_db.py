@@ -6,9 +6,17 @@ from pathlib import Path
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 
 from app.config.settings import get_settings
-from app.database.postgres import tomorrow_date
+from app.database.postgres import PostgresRepository, tomorrow_date
+from app.models.db_models import (
+    Appointment,
+    Customer,
+    Technician,
+    TechnicianSchedule,
+    WaitingListEntry,
+)
 from app.schemas.agent import ExtractedRepairDetails
 
 
@@ -133,3 +141,105 @@ def test_training_examples_jsonl_schema_valid() -> None:
         parsed = ExtractedRepairDetails.model_validate_json(assistant_msg)
         languages.add(parsed.language)
     assert {"English", "Hindi", "Hinglish"}.issubset(languages)
+
+
+def test_monitoring_exposes_demo_sql_and_mongodb_queries(client: TestClient) -> None:
+    """Verify monitoring endpoint returns live grouped technician SQL result and MongoDB handoffs."""
+    mon = client.get("/api/monitoring/logs").json()
+    assert "demo_queries" in mon
+    dq = mon["demo_queries"]
+    assert "GROUP BY" in dq["postgres_schedule_sql"]
+    assert len(dq["postgres_schedule_result"]) == 3
+    assert "human_handoff_cases" in dq["mongodb_handoffs_query"]
+    assert len(dq["mongodb_handoffs_result"]) >= 1
+
+
+def test_sqlalchemy_orm_models_and_constraints(client: TestClient) -> None:
+    """Verify SQLAlchemy ORM models, relationships, seed counts, and IntegrityError on double booking."""
+    repo = PostgresRepository()
+    try:
+        with repo.get_session() as session:
+            customers = session.query(Customer).all()
+            technicians = session.query(Technician).all()
+            appointments = session.query(Appointment).all()
+            waitlist = session.query(WaitingListEntry).all()
+
+            assert len(customers) == 14
+            assert len(technicians) == 3
+            assert len(appointments) == 10
+            assert len(waitlist) == 4
+
+            c005 = session.get(Customer, "C005")
+            assert c005 is not None
+            assert len(c005.appointments) == 1
+            assert c005.appointments[0].assigned_technician is not None
+            assert c005.appointments[0].assigned_technician.technician_id == "T001"
+
+        with pytest.raises(IntegrityError), repo.get_session() as session:
+            session.add(
+                TechnicianSchedule(
+                    technician_id="T001",
+                    appointment_id="A001",
+                    customer_id="C001",
+                    scheduled_date=tomorrow_date(),
+                    time_slot="10:00-12:00",
+                    status="booked",
+                    assigned_reason="ORM double-booking check",
+                )
+            )
+    finally:
+        repo.close()
+
+
+def test_customer_technician_and_root_health_endpoints(client: TestClient) -> None:
+    """Verify root /health, /api/technicians, and /api/customers/{id} endpoints."""
+    root_h = client.get("/health")
+    assert root_h.status_code == 200
+    assert root_h.json()["status"] == "ok"
+
+    techs = client.get("/api/technicians")
+    assert techs.status_code == 200
+    assert len(techs.json()) == 3
+
+    c001 = client.get("/api/customers/C001")
+    assert c001.status_code == 200
+    assert c001.json()["name"] == "Priya Sharma"
+
+    missing = client.get("/api/customers/C999")
+    assert missing.status_code == 404
+
+
+def test_appointment_and_api_double_booking_prevention(client: TestClient) -> None:
+    """Verify both uq_appointment_active_slot index and API schedule assignment prevent double booking."""
+    settings = get_settings()
+    # uq_appointment_active_slot: A005 cannot hold two active booked slots simultaneously
+    with psycopg.connect(settings.database_url) as conn, pytest.raises(psycopg.errors.UniqueViolation):
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO technician_schedules (
+                    technician_id, appointment_id, customer_id,
+                    scheduled_date, time_slot, status, assigned_reason
+                ) VALUES ('T002', 'A005', 'C005', %s, '14:00-16:00', 'booked', 'Second active slot test');
+                """,
+                (tomorrow_date(),),
+            )
+
+    # API schedule assignment for full slot 10:00-12:00 must reject booking and propose alternatives
+    assign_resp = client.post(
+        "/api/schedule/assign",
+        json={
+            "action": "assign",
+            "customer_id": "C001",
+            "preferred_time_slot": "10:00-12:00",
+        },
+    )
+    assert assign_resp.status_code == 200
+    body = assign_resp.json()
+    assert body["booked"] is False
+    assert "already booked" in body["reason"].lower()
+    assert len(body["alternative_slots"]) >= 1
+
+    # Verify zero conflicts in schedule audit
+    sched = client.get("/api/schedule/technicians").json()
+    assert sched["conflicts_detected"] == 0

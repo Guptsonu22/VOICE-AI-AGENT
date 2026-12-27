@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { Check, ShieldAlert } from "lucide-react";
+import { Check, ShieldAlert, X } from "lucide-react";
+import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { StatusBadge } from "../components/StatusBadge";
 import { api } from "../services/api";
 import type { HumanHandoff } from "../types";
 
 interface HumanHandoffPageProps {
   handoffs: HumanHandoff[];
+  loading: boolean;
   onDataMutated: () => void;
 }
 
@@ -19,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export const HumanHandoffPage: React.FC<HumanHandoffPageProps> = ({
   handoffs,
+  loading,
   onDataMutated,
 }) => {
   const [filterCat, setFilterCat] = useState("all");
@@ -70,22 +73,30 @@ export const HumanHandoffPage: React.FC<HumanHandoffPageProps> = ({
       )}
 
       <div className="flex flex-wrap gap-2">
-        {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setFilterCat(key)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              filterCat === key
-                ? "bg-rail text-white border-rail"
-                : "bg-white text-slate-700 border-[#DEDAD0] hover:bg-slate-50"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
+          const count =
+            key === "all"
+              ? handoffs.length
+              : handoffs.filter((h) => h.reason_category === key).length;
+          return (
+            <button
+              key={key}
+              onClick={() => setFilterCat(key)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                filterCat === key
+                  ? "bg-rail text-white border-rail"
+                  : "bg-white text-slate-700 border-[#DEDAD0] hover:bg-slate-50"
+              }`}
+            >
+              {label} ({count})
+            </button>
+          );
+        })}
       </div>
 
-      {filtered.length === 0 ? (
+      {loading && handoffs.length === 0 ? (
+        <LoadingSkeleton label="Loading human handoff escalation queue..." />
+      ) : filtered.length === 0 ? (
         <div className="bg-white rounded-xl border border-[#DEDAD0] p-12 text-center text-slate-400 text-sm">
           No human handoff cases match this category right now.
         </div>
@@ -179,10 +190,18 @@ export const HumanHandoffPage: React.FC<HumanHandoffPageProps> = ({
                   <button
                     onClick={() => void updateStatus(h.handoff_id, "resolved")}
                     disabled={busyId === h.handoff_id}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tealSignal hover:bg-teal-800 text-white text-xs font-medium"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tealSignal hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-medium"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Resolve
+                  </button>
+                  <button
+                    onClick={() => void updateStatus(h.handoff_id, "dismissed")}
+                    disabled={busyId === h.handoff_id}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 disabled:opacity-50 text-zinc-700 border border-zinc-300 text-xs font-medium"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Dismiss
                   </button>
                 </div>
               </div>

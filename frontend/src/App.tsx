@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Sidebar } from "./components/Sidebar";
+import { useDashboardData } from "./hooks/useDashboardData";
 import { CallingSimulatorPage } from "./pages/CallingSimulatorPage";
 import { DetailCollectionPage } from "./pages/DetailCollectionPage";
 import { HumanHandoffPage } from "./pages/HumanHandoffPage";
@@ -7,77 +8,29 @@ import { MonitoringPage } from "./pages/MonitoringPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { RagKnowledgePage } from "./pages/RagKnowledgePage";
 import { TechnicianSchedulePage } from "./pages/TechnicianSchedulePage";
-import { api } from "./services/api";
-import type {
-  Appointment,
-  Customer,
-  HealthResponse,
-  HumanHandoff,
-  MonitoringResponse,
-  NavTab,
-  OverviewStats,
-  TechnicianScheduleResponse,
-} from "./types";
+import type { NavTab } from "./types";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("C001");
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [overview, setOverview] = useState<OverviewStats | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [scheduleData, setScheduleData] = useState<TechnicianScheduleResponse | null>(null);
-  const [handoffs, setHandoffs] = useState<HumanHandoff[]>([]);
-  const [monitoring, setMonitoring] = useState<MonitoringResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [resetting, setResetting] = useState(false);
-  const [bannerError, setBannerError] = useState<string | null>(null);
-
-  const loadAll = useCallback(async () => {
-    try {
-      setBannerError(null);
-      const [h, ov, appts, custs, sched, hh, mon] = await Promise.all([
-        api.getHealth(),
-        api.getOverview(),
-        api.getAppointments(),
-        api.getCustomers(),
-        api.getTechnicianSchedules(),
-        api.getHandoffs(),
-        api.getMonitoringLogs(),
-      ]);
-      setHealth(h);
-      setOverview(ov);
-      setAppointments(appts);
-      setCustomers(custs);
-      setScheduleData(sched);
-      setHandoffs(hh.handoffs);
-      setMonitoring(mon);
-    } catch (e) {
-      setBannerError(
-        e instanceof Error
-          ? `Backend connection error: ${e.message}`
-          : "Unable to reach FastAPI backend at /api"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+  const {
+    health,
+    overview,
+    appointments,
+    customers,
+    scheduleData,
+    handoffs,
+    monitoring,
+    loading,
+    resetting,
+    bannerError,
+    loadAll,
+    resetDemo,
+  } = useDashboardData();
 
   const handleResetDemo = async () => {
-    setResetting(true);
-    try {
-      await api.resetDemoData();
-      setSelectedCustomerId("C001");
-      await loadAll();
-    } catch (e) {
-      setBannerError(e instanceof Error ? e.message : "Reset failed");
-    } finally {
-      setResetting(false);
-    }
+    const ok = await resetDemo();
+    if (ok) setSelectedCustomerId("C001");
   };
 
   const handleNavigate = (tab: NavTab, customerId?: string) => {
@@ -144,6 +97,7 @@ export function App() {
         {activeTab === "schedule" && (
           <TechnicianSchedulePage
             scheduleData={scheduleData}
+            loading={loading}
             onDataMutated={() => void loadAll()}
           />
         )}
@@ -151,6 +105,7 @@ export function App() {
         {activeTab === "handoffs" && (
           <HumanHandoffPage
             handoffs={handoffs}
+            loading={loading}
             onDataMutated={() => void loadAll()}
           />
         )}
@@ -166,7 +121,8 @@ export function App() {
           <MonitoringPage
             health={health}
             monitoring={monitoring}
-            onRefresh={() => void loadAll()}
+            loading={loading}
+            onRefresh={() => loadAll()}
           />
         )}
       </main>

@@ -5,6 +5,7 @@ from typing import Any
 
 from app.database.postgres import PostgresRepository
 from app.models.state import AgentState
+from app.schemas.agent import SchedulingDecision
 from app.services.llm_service import canonicalize_time_slot
 
 
@@ -164,15 +165,15 @@ def build_decision_agent_node(pg_repo: PostgresRepository):
                     f"with technician {booking['technician_id']} ({booking['technician_name']})."
                 )
                 history = _append_message(history, "agent", reply, "decision_agent")
-                decision = {
-                    "customer_id": customer_id,
-                    "decision": target_decision,
-                    "technician_id": booking["technician_id"],
-                    "time_slot": requested_slot,
-                    "reason": booking["reason"],
-                    "alternative_slots": [],
-                    "waitlist_promotions": [],
-                }
+                decision = SchedulingDecision(
+                    customer_id=customer_id,
+                    decision=target_decision,
+                    technician_id=booking["technician_id"],
+                    time_slot=requested_slot,
+                    reason=booking["reason"],
+                    alternative_slots=[],
+                    waitlist_promotions=[],
+                ).model_dump()
                 logs.append({"node": "decision_agent", "decision": target_decision, "tech": booking["technician_id"]})
                 return {
                     "call_status": target_decision,

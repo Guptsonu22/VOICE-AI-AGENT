@@ -1,19 +1,37 @@
-import React from "react";
+import React, { useState } from "react";
 import { Activity, AlertTriangle, Database, RefreshCw } from "lucide-react";
+import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { StatusBadge } from "../components/StatusBadge";
 import type { HealthResponse, MonitoringResponse } from "../types";
 
 interface MonitoringPageProps {
   health: HealthResponse | null;
   monitoring: MonitoringResponse | null;
-  onRefresh: () => void;
+  loading: boolean;
+  onRefresh: () => Promise<void> | void;
 }
 
 export const MonitoringPage: React.FC<MonitoringPageProps> = ({
   health,
   monitoring,
+  loading,
   onRefresh,
 }) => {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  if (loading && !monitoring) {
+    return <LoadingSkeleton label="Loading LangGraph execution logs and DB telemetry..." />;
+  }
+
   return (
     <div className="space-y-6 animate-panel-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -26,11 +44,12 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({
           </h1>
         </div>
         <button
-          onClick={onRefresh}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#D4CFC3] hover:bg-slate-50 text-xs font-medium text-ink"
+          onClick={() => void handleRefresh()}
+          disabled={refreshing}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#D4CFC3] hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-ink"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Refresh Telemetry
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          {refreshing ? "Refreshing..." : "Refresh Telemetry"}
         </button>
       </div>
 
@@ -106,8 +125,14 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({
             <tbody className="divide-y divide-[#F0EDE6]">
               {(monitoring?.decision_logs || []).map((log, i) => (
                 <tr key={`${log.trace_id}-${i}`} className="hover:bg-[#FAF9F5]">
-                  <td className="px-4 py-3 font-mono-code text-[11px] text-slate-500 max-w-[160px] truncate">
-                    {log.trace_id}
+                  <td className="px-4 py-3 font-mono-code text-[11px] text-slate-500 max-w-[160px] truncate" title={log.trace_id}>
+                    <button
+                      type="button"
+                      onClick={() => void navigator.clipboard?.writeText(log.trace_id)}
+                      className="hover:text-tealSignal underline-offset-2 hover:underline text-left truncate max-w-[150px] block"
+                    >
+                      {log.trace_id}
+                    </button>
                   </td>
                   <td className="px-4 py-3 font-mono-code font-semibold text-ink">
                     {log.customer_id}
@@ -163,6 +188,35 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({
           </pre>
         </div>
       </div>
+
+      {/* Required Database Demo Queries (Live PostgreSQL Grouped Schedule & MongoDB Handoffs) */}
+      {monitoring?.demo_queries && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-6 bg-white rounded-xl border border-[#DEDAD0] p-5 space-y-3">
+            <h2 className="font-display font-semibold text-base text-ink">
+              PostgreSQL Demo Query: Tomorrow&apos;s Schedule by Technician
+            </h2>
+            <pre className="p-3 rounded-lg bg-[#F8F7F4] border border-[#EBE8DF] text-slate-700 font-mono-code text-[11px] overflow-x-auto whitespace-pre-wrap">
+              {monitoring.demo_queries.postgres_schedule_sql}
+            </pre>
+            <pre className="p-3.5 rounded-lg bg-[#0F1722] text-emerald-300 font-mono-code text-[11px] overflow-x-auto max-h-60">
+              {JSON.stringify(monitoring.demo_queries.postgres_schedule_result, null, 2)}
+            </pre>
+          </div>
+
+          <div className="lg:col-span-6 bg-white rounded-xl border border-[#DEDAD0] p-5 space-y-3">
+            <h2 className="font-display font-semibold text-base text-ink">
+              MongoDB Demo Query: Human Handoff Cases
+            </h2>
+            <pre className="p-3 rounded-lg bg-[#F8F7F4] border border-[#EBE8DF] text-slate-700 font-mono-code text-[11px] overflow-x-auto whitespace-pre-wrap">
+              {monitoring.demo_queries.mongodb_handoffs_query}
+            </pre>
+            <pre className="p-3.5 rounded-lg bg-[#0F1722] text-amber-200 font-mono-code text-[11px] overflow-x-auto max-h-60">
+              {JSON.stringify(monitoring.demo_queries.mongodb_handoffs_result, null, 2)}
+            </pre>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle, Mic, MicOff, Send, Sparkles } from "lucide-react";
 import { StatusBadge } from "../components/StatusBadge";
+import { useVoiceSpeech } from "../hooks/useVoiceSpeech";
 import { api } from "../services/api";
 import type {
   AgentTurnResponse,
@@ -62,18 +63,21 @@ export const DetailCollectionPage: React.FC<DetailCollectionPageProps> = ({
   const [extracted, setExtracted] = useState<ExtractedRepairDetails | null>(null);
   const [lastTurn, setLastTurn] = useState<AgentTurnResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
 
   const selectedAppt =
     appointments.find((a) => a.customer_id === selectedCustomerId) || appointments[0];
 
   useEffect(() => {
     if (!selectedAppt) return;
+    let cancelled = false;
     setError(null);
+    setTranscriptLoading(true);
     api
       .getAppointmentDetail(selectedAppt.appointment_id)
       .then((res) => {
+        if (cancelled) return;
         setMessages(res.transcript || []);
         if (res.extracted_details) {
           setExtracted(res.extracted_details as unknown as ExtractedRepairDetails);
@@ -82,66 +86,55 @@ export const DetailCollectionPage: React.FC<DetailCollectionPageProps> = ({
         }
       })
       .catch(() => {
+        if (cancelled) return;
         setMessages([]);
         setExtracted(null);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setTranscriptLoading(false);
+        }
       });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedAppt?.appointment_id]);
 
-  const sendMessage = async (text: string, mode: "text" | "voice" = "text") => {
-    if (!selectedAppt || !text.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.collectDetails({
-        customer_id: selectedAppt.customer_id,
-        appointment_id: selectedAppt.appointment_id,
-        message: text.trim(),
-        input_mode: mode,
-      });
-      setMessages(res.conversation_history);
-      setExtracted(res.extracted_details || null);
-      setLastTurn(res);
-      setMessageInput("");
-      onDataMutated();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to collect details");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleVoiceMic = () => {
-    const SpeechRec =
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown; SpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError("Speech-to-text requires Chrome/Edge Web Speech support. Use text input or presets.");
-      return;
-    }
-    const rec = new SpeechRec() as {
-      lang: string;
-      interimResults: boolean;
-      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onerror: () => void;
-      onend: () => void;
-      start: () => void;
-    };
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    setListening(true);
-    rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript || "";
-      if (transcript) {
-        setMessageInput(transcript);
-        void sendMessage(transcript, "voice");
+  const sendMessage = useCallback(
+    async (text: string, mode: "text" | "voice" = "text") => {
+      if (!selectedAppt || !text.trim()) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.collectDetails({
+          customer_id: selectedAppt.customer_id,
+          appointment_id: selectedAppt.appointment_id,
+          message: text.trim(),
+          input_mode: mode,
+        });
+        setMessages(res.conversation_history);
+        setExtracted(res.extracted_details || null);
+        setLastTurn(res);
+        setMessageInput("");
+        onDataMutated();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to collect details");
+      } finally {
+        setBusy(false);
       }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    rec.start();
-  };
+    },
+    [onDataMutated, selectedAppt]
+  );
+
+  const onVoiceTranscript = useCallback(
+    (transcript: string) => {
+      setMessageInput(transcript);
+      void sendMessage(transcript, "voice");
+    },
+    [sendMessage]
+  );
+
+  const { listening, startListening } = useVoiceSpeech(onVoiceTranscript, setError);
 
   const confidencePct = extracted ? Math.round(extracted.extraction_confidence * 100) : 0;
 
@@ -206,7 +199,11 @@ export const DetailCollectionPage: React.FC<DetailCollectionPageProps> = ({
           </div>
 
           <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[380px] bg-[#FAF9F5]">
-            {messages.length === 0 ? (
+            {transcriptLoading ? (
+              <div className="text-center py-12 text-slate-400 text-sm animate-pulse" data-testid="detail-transcript-loading">
+                Loading detail conversation...
+              </div>
+            ) : messages.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-sm">
                 Send a message in English, Hindi, or Hinglish—or click one of the preset scenarios above.
               </div>
@@ -242,7 +239,7 @@ export const DetailCollectionPage: React.FC<DetailCollectionPageProps> = ({
           >
             <button
               type="button"
-              onClick={handleVoiceMic}
+              onClick={startListening}
               className={`p-2.5 rounded-lg border ${
                 listening
                   ? "bg-red-50 border-red-300 text-red-600"

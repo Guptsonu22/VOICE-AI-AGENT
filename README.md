@@ -103,28 +103,32 @@ db.human_handoff_cases
 ```text
 shramii-voice-ai-agent/
 ├── backend/
+│   ├── alembic/             # Alembic database migrations (001_initial_schema.py)
+│   ├── alembic.ini
 │   ├── app/
 │   │   ├── agents/          # calling_agent, detail_agent, faq_rag_agent, decision_agent, handoff_agent
 │   │   ├── api/             # FastAPI REST routes
 │   │   ├── config/          # Pydantic Settings & LangSmith env config
-│   │   ├── database/        # PostgreSQL transactional repo + MongoDB Motor repo + seeding
+│   │   ├── database/        # PostgreSQL SQLAlchemy/psycopg repo + MongoDB Motor repo + seeding
 │   │   ├── graph/           # 6-node LangGraph StateGraph & conditional routing
-│   │   ├── models/          # Shared AgentState TypedDict
+│   │   ├── models/          # SQLAlchemy 2.0 ORM models (db_models.py) + AgentState TypedDict
 │   │   ├── rag/             # LangChain splitter + OpenAI / TF-IDF cosine vector retriever
 │   │   ├── schemas/         # Pydantic structured output & API DTOs
 │   │   ├── services/        # LLM extraction + multilingual fallback & orchestrator
 │   │   └── main.py
-│   ├── tests/               # All 8 mandatory test cases + DB/RAG/multilingual tests
+│   ├── tests/               # 23 tests: 8 mandatory cases + 5 LangGraph node tests + 10 DB/API/RAG tests
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── frontend/
 │   ├── src/
-│   │   ├── components/      # Sidebar, StatusBadge
+│   │   ├── components/      # Sidebar, StatusBadge, LoadingSkeleton
+│   │   ├── hooks/           # useDashboardData, useVoiceSpeech (Web Speech STT/TTS)
 │   │   ├── pages/           # 7 dashboard views (Overview, Calling, Details, Schedule, Handoffs, RAG, Monitor)
 │   │   ├── services/        # Typed REST client
 │   │   ├── types/
-│   │   └── App.tsx
+│   │   ├── App.tsx
+│   │   └── vite-env.d.ts
 │   ├── package.json
 │   └── Dockerfile
 ├── data/
@@ -168,29 +172,31 @@ shramii-voice-ai-agent/
 ### Option B: Local Python & Node Development
 
 1. Ensure PostgreSQL (`localhost:5433`, DB `shramii_voice_agent`, user `shramii`) and MongoDB (`localhost:27017`) are running, with `.env` matching your connection URLs.
-2. **Backend**:
+2. **Backend (migrations + FastAPI)**:
    ```bash
    cd backend
    python -m venv .venv
    # Windows: ..\.venv\Scripts\activate  |  Linux/Mac: source .venv/bin/activate
    pip install -r requirements.txt
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+   alembic upgrade head
+   uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
    ```
 3. **Frontend**:
    ```bash
    cd frontend
    npm install
-   npm run dev
+   npm run dev -- --host 127.0.0.1 --port 5173
    ```
 
 ---
 
 ## 6. Running Automated Tests
 
-All 8 mandatory assignment scenarios plus database, multilingual, RAG, and unique-constraint tests are verified via Pytest:
+All 8 mandatory assignment scenarios, all 6 LangGraph node/router unit tests, SQLAlchemy ORM/Alembic checks, RAG grounding, and PostgreSQL double-booking constraints (**23 tests total**) are verified via Pytest:
 
 ```bash
 cd backend
+ruff check app tests alembic
 pytest -v
 ```
 

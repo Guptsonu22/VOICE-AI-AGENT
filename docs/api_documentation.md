@@ -5,15 +5,18 @@ Interactive OpenAPI docs: `http://localhost:8000/docs`
 
 ## Health & System Endpoints
 
-- `GET /api/health` — Returns API health, PostgreSQL status, MongoDB status, LLM mode (`openai` or `fallback`), and LangSmith tracing status.
+- `GET /health` — Lightweight root liveness check.
+- `GET /api/health` — Returns API health, PostgreSQL status, MongoDB status, LLM mode (`openai` or `deterministic_fallback`), and LangSmith tracing status.
 - `POST /api/reset-demo-data` — Resets PostgreSQL tables and MongoDB collections back to the deterministic 10-appointment, 3-technician, 4-waiting-list seed state.
 - `GET /api/dashboard/overview` — Returns live aggregated counts (total appointments, confirmed, cancelled, rescheduled, no_answer, do_not_call, waiting_list, human_handoffs, technician utilization, completion stats).
 
-## Customers & Appointments
+## Customers, Technicians & Appointments
 
 - `GET /api/appointments` — Lists all tomorrow's appointments joined with customer details and technician names.
 - `GET /api/appointments/{appointment_id}` — Fetches single appointment details, call responses, and MongoDB transcript.
 - `GET /api/customers` — Lists all 14 mock customers (10 scheduled + 4 waiting list) including `dnd_opt_out` status.
+- `GET /api/customers/{customer_id}` — Fetches a single customer record by ID.
+- `GET /api/technicians` — Lists all 3 technicians with specialties, service zone, and capacity.
 
 ## Calling & LangGraph Agent Endpoints
 
@@ -36,4 +39,4 @@ Interactive OpenAPI docs: `http://localhost:8000/docs`
 
 - `GET /api/handoffs` — Lists human handoff cases from PostgreSQL & MongoDB.
 - `PATCH /api/handoffs/{handoff_id}` — Updates review status (`pending`, `in_review`, `resolved`, `dismissed`) and resolution notes.
-- `GET /api/monitoring/logs` — Returns recent LangGraph execution logs, LangSmith trace metadata/IDs, failed/escalated requests, and MongoDB document examples.
+- `GET /api/monitoring/logs` — Returns recent LangGraph execution logs, LangSmith trace metadata/IDs, failed/escalated requests, MongoDB extracted documents, and live `demo_queries` (tomorrow's PostgreSQL schedule grouped by technician + MongoDB `human_handoff_cases`).

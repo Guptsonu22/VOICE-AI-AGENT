@@ -12,6 +12,7 @@ from app.services.llm_service import (
     is_dnd_request,
     is_faq_question,
     is_not_home_or_cancel_change,
+    is_prompt_injection,
     is_safety_critical,
 )
 
@@ -55,6 +56,26 @@ def detail_agent_node(state: AgentState) -> dict[str, Any]:
         history = _append_message(history, "customer", raw_input, "detail_agent")
 
     lang = detect_language(raw_input) if raw_input else (state.get("language") or customer.get("preferred_language", "English"))
+
+    # Phase 5/7 Security: Block prompt override or secret-exfiltration attempts safely
+    if is_prompt_injection(raw_input):
+        reply = (
+            "I can only assist with scheduling your home appliance repair visit. "
+            "I am connecting you with our support team to assist further."
+        )
+        history = _append_message(history, "agent", reply, "detail_agent")
+        logs.append({"node": "detail_agent", "status": "prompt_injection_blocked"})
+        return {
+            "call_status": "human_handoff",
+            "language": lang,
+            "agent_reply": reply,
+            "handoff_category": "customer_request",
+            "handoff_reason": "Untrusted instruction-override / out-of-scope prompt detected and escalated safely.",
+            "next_node": "human_handoff",
+            "conversation_history": history,
+            "node_logs": logs,
+            "persist_response_type": "clarification",
+        }
 
     # Case 8: Customer asks not to be called during detail collection
     if is_dnd_request(raw_input):

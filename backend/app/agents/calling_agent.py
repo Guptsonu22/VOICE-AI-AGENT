@@ -69,8 +69,39 @@ def calling_agent_node(state: AgentState) -> dict[str, Any]:
             "persist_response_type": "do_not_call",
         }
 
-    # If invoked from detail/rag turn directly, pass through while preserving call context
+    # If invoked from detail/rag turn directly, enforce state guards first
     if action_type == "detail_turn":
+        appt_status = appointment.get("status", "scheduled")
+        if appt_status == "no_answer":
+            reply = (
+                "Detail collection paused: this customer has no_answer recorded. "
+                "Please place and answer the outbound confirmation call before collecting repair details."
+            )
+            history = _append_message(history, "agent", reply, "calling_agent")
+            logs.append({"node": "calling_agent", "status": "blocked_no_answer"})
+            return {
+                "call_status": "no_answer",
+                "next_node": "save_results",
+                "agent_reply": reply,
+                "conversation_history": history,
+                "node_logs": logs,
+                "persist_response_type": "no_answer",
+            }
+        if appt_status == "cancelled" and "reschedule" not in raw_input.lower() and "rebook" not in raw_input.lower():
+            reply = (
+                "This appointment is currently cancelled and cannot confirm details directly. "
+                "Press 3 or ask to reschedule if you would like to book a new visit."
+            )
+            history = _append_message(history, "agent", reply, "calling_agent")
+            logs.append({"node": "calling_agent", "status": "blocked_cancelled"})
+            return {
+                "call_status": "cancelled",
+                "next_node": "save_results",
+                "agent_reply": reply,
+                "conversation_history": history,
+                "node_logs": logs,
+                "persist_response_type": "cancelled",
+            }
         logs.append({"node": "calling_agent", "status": "routed_to_detail"})
         return {
             "next_node": "detail_agent",
@@ -80,6 +111,12 @@ def calling_agent_node(state: AgentState) -> dict[str, Any]:
         logs.append({"node": "calling_agent", "status": "routed_to_rag"})
         return {
             "next_node": "faq_rag_agent",
+            "node_logs": logs,
+        }
+    if action_type == "decision_turn":
+        logs.append({"node": "calling_agent", "status": "routed_to_decision"})
+        return {
+            "next_node": "decision_agent",
             "node_logs": logs,
         }
 

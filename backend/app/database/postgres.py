@@ -2,14 +2,20 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config.settings import Settings, get_settings
+from app.models.db_models import Base
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +39,34 @@ class PostgresRepository:
         self.settings = settings or get_settings()
         self.database_url = database_url or self.settings.database_url
         self._pool: ConnectionPool | None = None
+        self._engine: Engine | None = None
+        self._session_factory: sessionmaker[Session] | None = None
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        if self.database_url.startswith("postgresql://"):
+            return self.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+        return self.database_url
+
+    def get_engine(self) -> Engine:
+        if self._engine is None:
+            self._engine = create_engine(self.sqlalchemy_url, pool_pre_ping=True, future=True)
+            self._session_factory = sessionmaker(bind=self._engine, autoflush=False, expire_on_commit=False)
+        return self._engine
+
+    @contextmanager
+    def get_session(self) -> Iterator[Session]:
+        self.get_engine()
+        assert self._session_factory is not None
+        session = self._session_factory()
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
     def get_pool(self) -> ConnectionPool:
         if self._pool is None:
@@ -49,6 +83,10 @@ class PostgresRepository:
         if self._pool is not None:
             self._pool.close()
             self._pool = None
+        if self._engine is not None:
+            self._engine.dispose()
+            self._engine = None
+            self._session_factory = None
 
     def health_check(self) -> dict[str, Any]:
         try:
@@ -61,14 +99,8 @@ class PostgresRepository:
             return {"status": "unhealthy", "error": str(exc)}
 
     def ensure_schema(self) -> None:
-        schema_path = self.settings.database_sql_dir / "postgres_schema.sql"
-        if not schema_path.exists():
-            raise FileNotFoundError(f"Missing schema file: {schema_path}")
-        sql_text = schema_path.read_text(encoding="utf-8")
-        with self.get_pool().connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(sql_text)
-            conn.commit()
+        # Ensure all SQLAlchemy ORM tables, constraints, and partial unique indexes exist
+        Base.metadata.create_all(bind=self.get_engine(), checkfirst=True)
 
     def ensure_seeded_if_empty(self) -> None:
         self.ensure_schema()
@@ -276,6 +308,11 @@ class PostgresRepository:
         with self.get_pool().connection() as conn, conn.cursor() as cur:
             cur.execute("SELECT * FROM customers WHERE customer_id = %s;", (customer_id,))
             return cur.fetchone()
+
+    def list_technicians(self) -> list[dict[str, Any]]:
+        with self.get_pool().connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT * FROM technicians ORDER BY technician_id;")
+            return list(cur.fetchall())
 
     def get_customer_appointment(
         self, customer_id: str, appointment_id: str | None = None
@@ -1138,7 +1175,9 @@ class PostgresRepository:
         decision_reason: str,
         trace_id: str | None = None,
     ) -> dict[str, Any]:
-        handoff_id = f"HH-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}-{customer_id}"
+        handoff_id = (
+            f"HH-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}-{customer_id}-{uuid.uuid4().hex[:6].upper()}"
+        )
         with self.get_pool().connection() as conn:
             with conn.transaction():
                 with conn.cursor() as cur:

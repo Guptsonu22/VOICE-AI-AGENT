@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { ArrowRight, CheckCircle2, Clock, PhoneOff, ShieldAlert, Users, Wrench } from "lucide-react";
+import { LoadingSkeleton } from "../components/LoadingSkeleton";
 import { StatusBadge } from "../components/StatusBadge";
 import type { Appointment, NavTab, OverviewStats } from "../types";
 
@@ -40,11 +41,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   onNavigate,
 }) => {
   if (loading && !overview) {
-    return (
-      <div className="p-8 flex items-center justify-center text-slate-500 font-mono-code text-sm">
-        Loading telemetry from PostgreSQL &amp; MongoDB...
-      </div>
-    );
+    return <LoadingSkeleton label="Loading telemetry from PostgreSQL & MongoDB..." />;
   }
 
   const kpis = [
@@ -206,14 +203,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <span className="text-xs font-mono-code text-slate-500">Click row to call</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-sm text-left table-auto">
               <thead className="bg-[#F8F7F4] text-xs font-mono-code uppercase text-slate-500 border-b border-[#EBE8DF]">
                 <tr>
-                  <th className="px-4 py-3">ID / Customer</th>
-                  <th className="px-4 py-3">Appliance</th>
-                  <th className="px-4 py-3">Slot</th>
-                  <th className="px-4 py-3">Technician</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-3 py-3">ID / Customer</th>
+                  <th className="px-3 py-3">Appliance</th>
+                  <th className="px-3 py-3">Slot</th>
+                  <th className="px-3 py-3">Tech</th>
+                  <th className="px-3 py-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EDE6]">
@@ -223,37 +220,37 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                     onClick={() => onNavigate("calling", appt.customer_id)}
                     className="hover:bg-[#FAF9F5] cursor-pointer transition-colors"
                   >
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-ink flex items-center gap-2">
+                    <td className="px-3 py-2.5">
+                      <div className="font-medium text-ink flex items-center gap-1.5 flex-wrap">
                         <span className="font-mono-code text-xs text-slate-500">
                           {appt.customer_id}
                         </span>
-                        <span>{appt.customer_name}</span>
+                        <span className="truncate max-w-[130px]">{appt.customer_name}</span>
                         {appt.is_waitlist_promotion && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono-code">
                             WAITLIST
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500 truncate max-w-xs">
+                      <div className="text-xs text-slate-500 truncate max-w-[175px]">
                         {appt.address_landmark}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-800">{appt.appliance_type}</div>
-                      <div className="text-xs text-slate-500 truncate max-w-[200px]">
+                    <td className="px-3 py-2.5">
+                      <div className="font-medium text-slate-800 whitespace-nowrap">
+                        {appt.appliance_type}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate max-w-[140px]">
                         {appt.problem_description}
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono-code text-xs text-slate-700">
+                    <td className="px-3 py-2.5 font-mono-code text-xs text-slate-700 whitespace-nowrap">
                       {appt.confirmed_time_slot || appt.preferred_time_slot || "TBD"}
                     </td>
-                    <td className="px-4 py-3 font-mono-code text-xs text-slate-700">
-                      {appt.assigned_technician_id
-                        ? `${appt.assigned_technician_id} (${appt.technician_name || ""})`
-                        : "—"}
+                    <td className="px-3 py-2.5 font-mono-code text-xs text-slate-700 whitespace-nowrap">
+                      {appt.assigned_technician_id || "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       <StatusBadge value={appt.status} />
                     </td>
                   </tr>

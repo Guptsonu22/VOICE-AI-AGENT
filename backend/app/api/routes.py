@@ -3,14 +3,16 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, status
 
+from app.api.security import verify_api_auth
 from app.config.settings import Settings, get_settings
 from app.database.mongodb import MongoRepository
 from app.database.postgres import PostgresRepository
 from app.database.seed import reset_all_demo_data
 from app.rag.knowledge_base import RepairKnowledgeBase, get_knowledge_base
 from app.schemas.api import (
+    ID_REGEX,
     AgentTurnResponse,
     CallSimulateRequest,
     CallStartRequest,
@@ -21,7 +23,11 @@ from app.schemas.api import (
 )
 from app.services.orchestrator import VoiceAgentOrchestrator
 
-router = APIRouter(prefix="/api", tags=["Shramii Voice AI Agent"])
+router = APIRouter(
+    prefix="/api",
+    tags=["Shramii Voice AI Agent"],
+    dependencies=[Depends(verify_api_auth)],
+)
 
 
 def get_pg(request: Request) -> PostgresRepository:
@@ -101,6 +107,22 @@ async def list_customers(pg_repo: PostgresRepository = Depends(get_pg)) -> list[
     return pg_repo.list_customers()
 
 
+@router.get("/customers/{customer_id}")
+async def get_customer_detail(
+    customer_id: str = Path(..., pattern=ID_REGEX),
+    pg_repo: PostgresRepository = Depends(get_pg),
+) -> dict[str, Any]:
+    customer = pg_repo.get_customer(customer_id)
+    if not customer:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+    return customer
+
+
+@router.get("/technicians")
+async def list_technicians(pg_repo: PostgresRepository = Depends(get_pg)) -> list[dict[str, Any]]:
+    return pg_repo.list_technicians()
+
+
 @router.get("/appointments")
 async def list_appointments(pg_repo: PostgresRepository = Depends(get_pg)) -> list[dict[str, Any]]:
     return pg_repo.list_appointments()
@@ -108,7 +130,7 @@ async def list_appointments(pg_repo: PostgresRepository = Depends(get_pg)) -> li
 
 @router.get("/appointments/{appointment_id}")
 async def get_appointment_detail(
-    appointment_id: str,
+    appointment_id: str = Path(..., pattern=ID_REGEX),
     pg_repo: PostgresRepository = Depends(get_pg),
     mongo_repo: MongoRepository = Depends(get_mongo),
 ) -> dict[str, Any]:
@@ -142,11 +164,18 @@ async def start_outbound_call(
 
 @router.post("/calls/simulate", response_model=AgentTurnResponse)
 async def simulate_call_turn(
+    request: Request,
     payload: CallSimulateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     orchestrator: VoiceAgentOrchestrator = Depends(get_orchestrator),
 ) -> AgentTurnResponse:
+    cache = request.app.state.idempotency_cache
+    if idempotency_key:
+        cached = cache.get(f"call:{payload.customer_id}:{idempotency_key}")
+        if cached is not None:
+            return AgentTurnResponse.model_validate(cached)
     try:
-        return await orchestrator.run_turn(
+        result = await orchestrator.run_turn(
             customer_id=payload.customer_id,
             appointment_id=payload.appointment_id,
             action_type="call_turn",
@@ -154,6 +183,9 @@ async def simulate_call_turn(
             simulate_no_answer=payload.simulate_no_answer,
             language=payload.language,
         )
+        if idempotency_key:
+            cache.set(f"call:{payload.customer_id}:{idempotency_key}", result.model_dump())
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
@@ -232,6 +264,16 @@ async def assign_schedule_slot(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found")
     if appt.get("dnd_opt_out"):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer opted out (DND)")
+    if appt.get("status") == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot assign technician to a cancelled appointment; reschedule first.",
+        )
+    if appt.get("urgency") == "urgent" or appt.get("status") == "human_handoff":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Urgent or human-handoff appointment must be cleared by human support before dispatch.",
+        )
 
     slot = payload.preferred_time_slot or appt.get("preferred_time_slot") or "14:00-16:00"
     booking = pg_repo.book_technician_slot_tx(
@@ -286,8 +328,8 @@ async def list_human_handoffs(
 
 @router.patch("/handoffs/{handoff_id}")
 async def update_human_handoff(
-    handoff_id: str,
     payload: HandoffUpdateRequest,
+    handoff_id: str = Path(..., pattern=ID_REGEX),
     pg_repo: PostgresRepository = Depends(get_pg),
     mongo_repo: MongoRepository = Depends(get_mongo),
 ) -> dict[str, Any]:
@@ -421,6 +463,7 @@ async def get_monitoring_logs(
     failed_or_escalated = [
         log for log in decision_logs if log.get("error_message") or log.get("status") in {"escalated", "warning", "blocked"}
     ]
+    grouped_schedule = pg_repo.get_technician_schedules_grouped()
 
     return {
         "langsmith": {
@@ -439,4 +482,17 @@ async def get_monitoring_logs(
         "transcripts": transcripts,
         "handoff_cases": handoff_cases,
         "recent_call_responses": call_responses,
+        "demo_queries": {
+            "postgres_schedule_sql": (
+                "SELECT t.technician_id, t.name AS technician_name, "
+                "COUNT(ts.id) FILTER (WHERE ts.status = 'booked') AS booked_slots, "
+                "JSON_AGG(ts ORDER BY ts.time_slot) AS schedule "
+                "FROM technicians t LEFT JOIN technician_schedules ts "
+                "ON ts.technician_id = t.technician_id AND ts.scheduled_date = CURRENT_DATE + 1 "
+                "AND ts.status = 'booked' GROUP BY t.technician_id, t.name ORDER BY t.technician_id;"
+            ),
+            "postgres_schedule_result": grouped_schedule.get("technicians", []),
+            "mongodb_handoffs_query": 'db.human_handoff_cases.find({ review_status: { $in: ["pending", "in_review", "resolved"] } }).sort({ urgency: -1, created_at: -1 })',
+            "mongodb_handoffs_result": handoff_cases,
+        },
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Ban,
   Mic,
@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { StatusBadge } from "../components/StatusBadge";
+import { useVoiceSpeech } from "../hooks/useVoiceSpeech";
 import { api } from "../services/api";
 import type { AgentTurnResponse, Appointment, ConversationMessage, NavTab } from "../types";
 
@@ -34,32 +35,79 @@ export const CallingSimulatorPage: React.FC<CallingSimulatorPageProps> = ({
   const [customInput, setCustomInput] = useState("");
   const [lastResult, setLastResult] = useState<AgentTurnResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
-  const [listening, setListening] = useState(false);
 
   const selectedAppt =
     appointments.find((a) => a.customer_id === selectedCustomerId) || appointments[0];
 
   useEffect(() => {
     if (!selectedAppt) return;
+    let cancelled = false;
     setCallStatus(selectedAppt.status);
     setError(null);
+    setTranscriptLoading(true);
     api
       .getAppointmentDetail(selectedAppt.appointment_id)
       .then((res) => {
-        setMessages(res.transcript || []);
+        if (!cancelled) {
+          setMessages(res.transcript || []);
+        }
       })
-      .catch(() => setMessages([]));
+      .catch(() => {
+        if (!cancelled) {
+          setMessages([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setTranscriptLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedAppt?.appointment_id]);
 
-  const speakText = (text: string) => {
-    if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.02;
-    window.speechSynthesis.speak(utter);
-  };
+  const handleCallInput = useCallback(
+    async (input: string, simulateNoAnswer = false) => {
+      if (!selectedAppt) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.simulateCall({
+          customer_id: selectedAppt.customer_id,
+          appointment_id: selectedAppt.appointment_id,
+          customer_input: input,
+          simulate_no_answer: simulateNoAnswer,
+        });
+        setMessages(res.conversation_history);
+        setCallStatus(res.call_status);
+        setLastResult(res);
+        setCustomInput("");
+        speakText(res.agent_message);
+        onDataMutated();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Simulation turn failed");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [onDataMutated, selectedAppt]
+  );
+
+  const onVoiceTranscript = useCallback(
+    (transcript: string) => {
+      setCustomInput(transcript);
+      void handleCallInput(transcript);
+    },
+    [handleCallInput]
+  );
+
+  const { voiceEnabled, setVoiceEnabled, listening, speakText, startListening } = useVoiceSpeech(
+    onVoiceTranscript,
+    setError
+  );
 
   const handleStartCall = async () => {
     if (!selectedAppt) return;
@@ -77,64 +125,6 @@ export const CallingSimulatorPage: React.FC<CallingSimulatorPageProps> = ({
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleCallInput = async (input: string, simulateNoAnswer = false) => {
-    if (!selectedAppt) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.simulateCall({
-        customer_id: selectedAppt.customer_id,
-        appointment_id: selectedAppt.appointment_id,
-        customer_input: input,
-        simulate_no_answer: simulateNoAnswer,
-      });
-      setMessages(res.conversation_history);
-      setCallStatus(res.call_status);
-      setLastResult(res);
-      setCustomInput("");
-      speakText(res.agent_message);
-      onDataMutated();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Simulation turn failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleVoiceCapture = () => {
-    const SpeechRec =
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown; SpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError("Web Speech recognition is unavailable in this browser; please type or click quick buttons.");
-      return;
-    }
-
-    const rec = new SpeechRec() as {
-      lang: string;
-      interimResults: boolean;
-      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-      onerror: () => void;
-      onend: () => void;
-      start: () => void;
-    };
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    setListening(true);
-    rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript || "";
-      if (transcript) {
-        setCustomInput(transcript);
-        void handleCallInput(transcript);
-      }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    rec.start();
   };
 
   return (
@@ -315,7 +305,11 @@ export const CallingSimulatorPage: React.FC<CallingSimulatorPageProps> = ({
           </div>
 
           <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[420px] bg-[#FAF9F5]">
-            {messages.length === 0 ? (
+            {transcriptLoading ? (
+              <div className="text-center py-14 text-slate-400 text-sm animate-pulse" data-testid="transcript-loading">
+                Loading call transcript...
+              </div>
+            ) : messages.length === 0 ? (
               <div className="text-center py-14 text-slate-400 text-sm">
                 Click <strong>Start Simulated Outbound Call</strong> to initiate the exact required voice prompt.
               </div>
@@ -366,7 +360,7 @@ export const CallingSimulatorPage: React.FC<CallingSimulatorPageProps> = ({
           >
             <button
               type="button"
-              onClick={handleVoiceCapture}
+              onClick={startListening}
               title="Speak customer response"
               className={`p-2.5 rounded-lg border transition-colors ${
                 listening
