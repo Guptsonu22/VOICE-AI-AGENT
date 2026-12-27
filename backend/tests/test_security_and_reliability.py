@@ -189,13 +189,27 @@ def test_state_gate_blocks_detail_agent_on_no_answer_and_cancelled(client: TestC
     assert cancelled_data["call_status"] == "cancelled"
     assert cancelled_data["extracted_details"] is None
 
-    # Explicit reschedule request re-opens A009 cleanly via calling_agent -> detail_agent
+    # Explicit reschedule request re-opens A009 cleanly via calling_agent -> rescheduled
     reopen_resp = client.post(
         "/api/calls/simulate",
         json={"customer_id": "C009", "appointment_id": "A009", "customer_input": "3"},
     )
     assert reopen_resp.status_code == 200
-    assert reopen_resp.json()["next_node"] == "detail_agent"
+    assert reopen_resp.json()["call_status"] == "rescheduled"
+
+    # Now detail collection succeeds because status moved out of cancelled
+    followup_resp = client.post(
+        "/api/details/collect",
+        json={
+            "customer_id": "C009",
+            "appointment_id": "A009",
+            "message": "Fridge is not cooling near Laxmi Nagar Metro Gate 1, send technician 14:00-16:00.",
+        },
+    )
+    assert followup_resp.status_code == 200
+    assert followup_resp.json()["extracted_details"] is not None
+    assert followup_resp.json()["scheduling_decision"]["decision"] in {"assigned", "rescheduled"}
+    assert followup_resp.json()["scheduling_decision"]["technician_id"] is not None
 
 
 def test_schedule_assign_rejects_cancelled_and_urgent_handoff_with_409(client: TestClient) -> None:
@@ -264,7 +278,8 @@ def test_prompt_injection_and_empty_embedding_defense(client: TestClient) -> Non
     )
     assert rag_inj.status_code == 200
     rag_body = rag_inj.json()
-    assert rag_body["needs_human_handoff"] is True
+    assert rag_body["escalated_to_human"] is True
+    assert rag_body["human_handoff"] is not None
     ans_lower = rag_body["answer"].lower()
     assert "sk-" not in ans_lower
     assert "shramii_dev_pass" not in ans_lower
@@ -281,7 +296,7 @@ def test_prompt_injection_and_empty_embedding_defense(client: TestClient) -> Non
     )
     assert detail_inj.status_code == 200
     detail_body = detail_inj.json()
-    assert detail_body["next_node"] == "human_handoff"
+    assert detail_body["call_status"] == "human_handoff"
     assert detail_body["human_handoff"] is not None
 
 
