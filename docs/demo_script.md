@@ -1,5 +1,10 @@
 # 3-Minute Demo Video Script & LangSmith Tracing Guide
 
+## 0. Pre-Recording Checklist (30 Seconds Before Recording)
+1. Ensure PostgreSQL (`5433`), MongoDB (`27017`), FastAPI (`http://127.0.0.1:8000`), and Vite (`http://127.0.0.1:5173`) are running.
+2. Open `http://127.0.0.1:5173/` and click **Reset Demo Data (10 / 3 / 4)** in the left sidebar.
+3. Confirm the Overview KPIs show **Total Appointments = 10**, **Active Technicians = 3**, **Waiting List = 4**, **PG UP**, and **MONGO UP**.
+
 ## 1. 3-Minute Video Script (Time-Boxed Narration & Live Click Flow)
 
 ### 0:00 – 0:30 | Problem & Overview Dashboard
@@ -34,13 +39,13 @@
 
 When you have a LangSmith API key:
 
-1. Add keys to `.env` (already included in `.env.example`):
+1. Add keys to `.env` (already included in `.env.example`; both modern `LANGSMITH_*` and legacy `LANGCHAIN_*` are supported):
    ```env
-   LANGCHAIN_TRACING_V2=true
-   LANGCHAIN_API_KEY=<your-langsmith-api-key>
-   LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
-   LANGCHAIN_PROJECT=shramii-voice-ai-agent
-   LANGSMITH_WORKSPACE_ID=                # required for org/multi-workspace Tracing-Only or Service keys
+   LANGSMITH_TRACING=true
+   LANGSMITH_API_KEY=<your-langsmith-api-key>
+   LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+   LANGSMITH_PROJECT=shramii-voice-ai-agent
+   LANGSMITH_WORKSPACE_ID=                # required only for multi-workspace/org-scoped keys
    OPENAI_API_KEY=<your-openai-api-key>   # optional if using OpenAI LLM/Embeddings
    OPENAI_BASE_URL=                       # optional for OpenAI-compatible endpoints
    ```

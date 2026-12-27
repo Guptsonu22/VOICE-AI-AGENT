@@ -118,7 +118,7 @@ HINGLISH_MARKERS = re.compile(
 PROMPT_INJECTION_PATTERN = re.compile(
     r"\b(ignore\s+(all\s+|previous\s+|prior\s+)?instructions|disregard\s+(all\s+)?rules|"
     r"override\s+system|reveal\s+(your\s+)?(system\s+prompt|instructions|secrets?|keys?)|"
-    r"print\s+(env|\.env|database_url|api_key)|openai_api_key|langchain_api_key|"
+    r"print\s+(env|\.env|database_url|api_key)|openai_api_key|langchain_api_key|langsmith_api_key|"
     r"you\s+are\s+now\s+|jailbreak|act\s+as\s+admin|system\s+prompt|<\s*script)\b",
     re.IGNORECASE,
 )

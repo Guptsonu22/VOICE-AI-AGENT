@@ -372,3 +372,39 @@ def test_controlled_api_latency_budget(client: TestClient) -> None:
             assert "Traceback" not in raw
             timings.append(elapsed)
         assert max(timings) < 1.5, f"{path} exceeded 1.5s latency budget: {timings}"
+
+
+def test_langsmith_modern_and_legacy_env_aliases(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify both LANGSMITH_* and legacy LANGCHAIN_* variables resolve and export cleanly."""
+    import os
+
+    with monkeypatch.context() as mp:
+        for k in (
+            "LANGCHAIN_TRACING_V2",
+            "LANGCHAIN_API_KEY",
+            "LANGCHAIN_PROJECT",
+            "LANGCHAIN_ENDPOINT",
+            "LANGSMITH_TRACING",
+            "LANGSMITH_API_KEY",
+            "LANGSMITH_PROJECT",
+            "LANGSMITH_ENDPOINT",
+            "LANGSMITH_WORKSPACE_ID",
+        ):
+            mp.delenv(k, raising=False)
+        mp.setenv("LANGSMITH_TRACING", "true")
+        mp.setenv("LANGSMITH_API_KEY", "lsv2_pt_test_alias_key")
+        mp.setenv("LANGSMITH_PROJECT", "shramii-alias-project")
+        mp.setenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+        mp.setenv("LANGSMITH_WORKSPACE_ID", "ws-12345")
+        get_settings.cache_clear()
+        s = get_settings()
+        assert s.langsmith_enabled is True
+        assert s.langchain_project == "shramii-alias-project"
+        assert os.environ.get("LANGSMITH_API_KEY") == "lsv2_pt_test_alias_key"
+        assert os.environ.get("LANGCHAIN_API_KEY") == "lsv2_pt_test_alias_key"
+        assert os.environ.get("LANGSMITH_TRACING") == "true"
+        assert os.environ.get("LANGCHAIN_TRACING_V2") == "true"
+        assert os.environ.get("LANGSMITH_WORKSPACE_ID") == "ws-12345"
+    get_settings.cache_clear()
+    get_settings()
+

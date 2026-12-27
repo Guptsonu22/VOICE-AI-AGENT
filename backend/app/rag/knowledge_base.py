@@ -21,7 +21,7 @@ from app.services.llm_service import is_prompt_injection
 logger = logging.getLogger(__name__)
 
 _SECRET_LEAK_RE = re.compile(
-    r"(sk-[A-Za-z0-9\-_]{10,}|lsv2_[A-Za-z0-9\-_]{10,}|postgresql://|mongodb://|OPENAI_API_KEY|LANGCHAIN_API_KEY)",
+    r"(sk-[A-Za-z0-9\-_]{10,}|lsv2_[A-Za-z0-9\-_]{10,}|postgresql://|mongodb://|OPENAI_API_KEY|LANGCHAIN_API_KEY|LANGSMITH_API_KEY)",
     re.IGNORECASE,
 )
 

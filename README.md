@@ -116,7 +116,7 @@ shramii-voice-ai-agent/
 │   │   ├── schemas/         # Pydantic structured output & API DTOs
 │   │   ├── services/        # LLM extraction + multilingual fallback & orchestrator
 │   │   └── main.py
-│   ├── tests/               # 34 tests: 8 mandatory cases, 5 graph tests, 10 API/DB, 11 security/concurrency
+│   ├── tests/               # 35 tests: 8 mandatory cases, 5 graph tests, 10 API/DB, 12 security/concurrency
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── Dockerfile
@@ -196,7 +196,7 @@ shramii-voice-ai-agent/
 
 ## 6. Running Automated Tests
 
-All 8 mandatory assignment scenarios, LangGraph node/router unit tests, SQLAlchemy ORM/Alembic checks, RAG grounding, PostgreSQL multi-thread double-booking concurrency, and OWASP API/AI security checks (**34 backend Pytest tests**, **6 frontend Vitest tests**, and **1 Playwright E2E flow**) are verified:
+All 8 mandatory assignment scenarios, LangGraph node/router unit tests, SQLAlchemy ORM/Alembic checks, RAG grounding, PostgreSQL multi-thread double-booking concurrency, and OWASP API/AI security checks (**35 backend Pytest tests**, **6 frontend Vitest tests**, and **1 Playwright E2E flow**) are verified:
 
 ```bash
 # Backend lint + full Pytest suite
