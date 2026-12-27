@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve workspace root cleanly whether invoked from /app, backend/, or project root
@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     langchain_api_key: str = ""
     langchain_project: str = "shramii-voice-ai-agent"
     langchain_endpoint: str = "https://api.smith.langchain.com"
+    langsmith_workspace_id: str = Field(
+        default="",
+        validation_alias=AliasChoices("LANGSMITH_WORKSPACE_ID", "LANGCHAIN_WORKSPACE_ID", "LANGCHAIN_TENANT_ID"),
+    )
 
     # PostgreSQL
     postgres_host: str = "localhost"
@@ -94,6 +98,8 @@ class Settings(BaseSettings):
         if self.langsmith_enabled:
             os.environ["LANGCHAIN_TRACING_V2"] = "true"
             os.environ["LANGCHAIN_API_KEY"] = self.langchain_api_key
+            if self.langsmith_workspace_id.strip():
+                os.environ["LANGSMITH_WORKSPACE_ID"] = self.langsmith_workspace_id.strip()
         else:
             # Avoid noisy LangSmith upload errors when no API key is configured
             os.environ["LANGCHAIN_TRACING_V2"] = "false"

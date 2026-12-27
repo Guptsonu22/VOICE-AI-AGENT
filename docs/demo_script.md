@@ -40,10 +40,14 @@ When you have a LangSmith API key:
    LANGCHAIN_API_KEY=<your-langsmith-api-key>
    LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
    LANGCHAIN_PROJECT=shramii-voice-ai-agent
+   LANGSMITH_WORKSPACE_ID=                # required for org/multi-workspace Tracing-Only or Service keys
    OPENAI_API_KEY=<your-openai-api-key>   # optional if using OpenAI LLM/Embeddings
    OPENAI_BASE_URL=                       # optional for OpenAI-compatible endpoints
    ```
-   > **Auth Note**: Use a valid LangSmith Personal Access Token (`lsv2_pt_...`) or Workspace/Service Key authorized for `https://api.smith.langchain.com` (for EU accounts, set `LANGCHAIN_ENDPOINT=https://eu.api.smith.langchain.com`). If LangSmith logs `403 Forbidden` on `/runs/multipart` or `/sessions`, rotate the key and restart Uvicorn so `Settings()` reloads `.env`.
+   > **Auth & Permission Notes**:
+   > - A **Tracing-Only (`lsv2_tr_...`)** key is **write-only** (`POST /runs` / `POST /runs/multipart`); it cannot read back traces via `GET /runs/<id>` or `GET /api/v1/sessions` (view traces directly in `https://smith.langchain.com`). If scoped to an organization/multi-workspace setup, set `LANGSMITH_WORKSPACE_ID=<workspace-uuid>`.
+   > - To verify trace URLs programmatically via the LangSmith SDK (`client.read_run`), use a **Personal Access Token (`lsv2_pt_...`)** or a read+write **Service Key (`lsv2_sk_...`)** matching your workspace region (`https://api.smith.langchain.com`, `https://eu.api.smith.langchain.com`, or `https://apac.api.smith.langchain.com`).
+   > - Also ensure the target project (`shramii-voice-ai-agent`) exists in your LangSmith workspace if project auto-creation is disabled for restricted keys, and restart Uvicorn after editing `.env`.
 2. Restart the FastAPI backend cleanly so the live process picks up `.env`:
    ```powershell
    # From d:\VOICE AI AGENT\backend
