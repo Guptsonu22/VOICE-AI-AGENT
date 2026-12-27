@@ -1,0 +1,327 @@
+{
+  "service_date_offset_days": 1,
+  "time_slots": [
+    "09:00-11:00",
+    "10:00-12:00",
+    "12:00-14:00",
+    "14:00-16:00",
+    "16:00-18:00"
+  ],
+  "technicians": [
+    {
+      "technician_id": "T001",
+      "name": "Rajesh Kumar",
+      "phone": "+91-98110-10001",
+      "specialties": ["Washing Machine", "Refrigerator", "Dishwasher"],
+      "service_zone": "North & Central",
+      "max_daily_capacity": 5,
+      "active": true
+    },
+    {
+      "technician_id": "T002",
+      "name": "Amit Verma",
+      "phone": "+91-98110-10002",
+      "specialties": ["Air Conditioner", "Microwave", "Refrigerator"],
+      "service_zone": "South & East",
+      "max_daily_capacity": 5,
+      "active": true
+    },
+    {
+      "technician_id": "T003",
+      "name": "Priya Nair",
+      "phone": "+91-98110-10003",
+      "specialties": ["Washing Machine", "Water Purifier", "Microwave", "Air Conditioner"],
+      "service_zone": "West & Central",
+      "max_daily_capacity": 5,
+      "active": true
+    }
+  ],
+  "customers": [
+    {
+      "customer_id": "C001",
+      "name": "Priya Sharma",
+      "phone": "+91-98201-00001",
+      "address": "Flat 402, Lotus Residency, Sector 14",
+      "address_landmark": "Near City Mall",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C002",
+      "name": "Rahul Mehta",
+      "phone": "+91-98201-00002",
+      "address": "B-24, Pocket C, Sector 18",
+      "address_landmark": "Near Sector 18 Metro Gate 2",
+      "preferred_language": "Hinglish",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C003",
+      "name": "Sunita Devi",
+      "phone": "+91-98201-00003",
+      "address": "House 19, Shanti Nagar Lane 3",
+      "address_landmark": "Near Hanuman Mandir Chowk",
+      "preferred_language": "Hindi",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C004",
+      "name": "Vikram Joshi",
+      "phone": "+91-98201-00004",
+      "address": "12/A, Gulmohar Enclave",
+      "address_landmark": "Behind Green Park Market",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C005",
+      "name": "Ananya Iyer",
+      "phone": "+91-98201-00005",
+      "address": "301, Banyan Court, 100 Feet Road",
+      "address_landmark": "Near Indiranagar BDA Complex",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C006",
+      "name": "Rohit Kapoor",
+      "phone": "+91-98201-00006",
+      "address": "D-45, Saket District Enclave",
+      "address_landmark": "Opposite Select Citywalk Mall",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C007",
+      "name": "Neha Verma",
+      "phone": "+91-98201-00007",
+      "address": "78, 4th Block, Koramangala",
+      "address_landmark": "Near Sony World Signal",
+      "preferred_language": "Hinglish",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C008",
+      "name": "Suresh Nair",
+      "phone": "+91-98201-00008",
+      "address": "804, Skyline Towers",
+      "address_landmark": "Near MG Road Metro Pillar 42",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C009",
+      "name": "Kavita Rao",
+      "phone": "+91-98201-00009",
+      "address": "F-112, Vikas Marg",
+      "address_landmark": "Near Laxmi Nagar Metro Gate 1",
+      "preferred_language": "Hindi",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C010",
+      "name": "Arjun Malhotra",
+      "phone": "+91-98201-00010",
+      "address": "J-9, Rajouri Enclave",
+      "address_landmark": "Near Rajouri Garden TDI Mall",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C011",
+      "name": "Deepak Gupta",
+      "phone": "+91-98201-00011",
+      "address": "22, Sarita Vihar Pocket K",
+      "address_landmark": "Near Apollo Hospital Gate 2",
+      "preferred_language": "Hinglish",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C012",
+      "name": "Meera Krishnan",
+      "phone": "+91-98201-00012",
+      "address": "56, Connaught Outer Lane",
+      "address_landmark": "Near Central Park Gate 3",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C013",
+      "name": "Farhan Ali",
+      "phone": "+91-98201-00013",
+      "address": "14, Okhla Vihar Block B",
+      "address_landmark": "Near Jamia Millia Metro Station",
+      "preferred_language": "Hindi",
+      "dnd_opt_out": false
+    },
+    {
+      "customer_id": "C014",
+      "name": "Pooja Bansal",
+      "phone": "+91-98201-00014",
+      "address": "903, Belvedere Park, Phase 2",
+      "address_landmark": "Near DLF Cyberhub Entrance",
+      "preferred_language": "English",
+      "dnd_opt_out": false
+    }
+  ],
+  "appointments": [
+    {
+      "appointment_id": "A001",
+      "customer_id": "C001",
+      "appliance_type": "Washing Machine",
+      "problem_description": "Machine is not draining water properly after spin cycle",
+      "preferred_time_slot": "14:00-16:00",
+      "status": "scheduled",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Scheduled for outbound confirmation call"
+    },
+    {
+      "appointment_id": "A002",
+      "customer_id": "C002",
+      "appliance_type": "Air Conditioner",
+      "problem_description": "Split AC blowing warm air and outdoor unit fan is slow",
+      "preferred_time_slot": "12:00-14:00",
+      "status": "scheduled",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Scheduled for outbound confirmation call"
+    },
+    {
+      "appointment_id": "A003",
+      "customer_id": "C003",
+      "appliance_type": "Refrigerator",
+      "problem_description": "Fridge lower compartment not cooling",
+      "preferred_time_slot": "09:00-11:00",
+      "status": "scheduled",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Scheduled for outbound confirmation call"
+    },
+    {
+      "appointment_id": "A004",
+      "customer_id": "C004",
+      "appliance_type": "Microwave",
+      "problem_description": "Turntable rotates but food does not heat",
+      "preferred_time_slot": "16:00-18:00",
+      "status": "scheduled",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Scheduled for outbound confirmation call"
+    },
+    {
+      "appointment_id": "A005",
+      "customer_id": "C005",
+      "appliance_type": "Washing Machine",
+      "problem_description": "Front-load washer showing E18 drainage error",
+      "preferred_time_slot": "10:00-12:00",
+      "status": "confirmed",
+      "urgency": "normal",
+      "assigned_technician_id": "T001",
+      "confirmed_time_slot": "10:00-12:00",
+      "notes": "Pre-confirmed morning slot with T001"
+    },
+    {
+      "appointment_id": "A006",
+      "customer_id": "C006",
+      "appliance_type": "Air Conditioner",
+      "problem_description": "Water dripping from indoor split unit",
+      "preferred_time_slot": "10:00-12:00",
+      "status": "confirmed",
+      "urgency": "normal",
+      "assigned_technician_id": "T002",
+      "confirmed_time_slot": "10:00-12:00",
+      "notes": "Pre-confirmed morning slot with T002"
+    },
+    {
+      "appointment_id": "A007",
+      "customer_id": "C007",
+      "appliance_type": "Water Purifier",
+      "problem_description": "Low water flow and filter service alert",
+      "preferred_time_slot": "10:00-12:00",
+      "status": "confirmed",
+      "urgency": "normal",
+      "assigned_technician_id": "T003",
+      "confirmed_time_slot": "10:00-12:00",
+      "notes": "Pre-confirmed morning slot with T003"
+    },
+    {
+      "appointment_id": "A008",
+      "customer_id": "C008",
+      "appliance_type": "Dishwasher",
+      "problem_description": "Dishes remain soapy and drain pump hums",
+      "preferred_time_slot": "14:00-16:00",
+      "status": "no_answer",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Customer did not answer first confirmation attempt"
+    },
+    {
+      "appointment_id": "A009",
+      "customer_id": "C009",
+      "appliance_type": "Refrigerator",
+      "problem_description": "Door gasket loose and mild frost inside",
+      "preferred_time_slot": "12:00-14:00",
+      "status": "cancelled",
+      "urgency": "normal",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Cancelled by customer due to travel"
+    },
+    {
+      "appointment_id": "A010",
+      "customer_id": "C010",
+      "appliance_type": "Microwave",
+      "problem_description": "Slight spark observed near power cord plug",
+      "preferred_time_slot": "16:00-18:00",
+      "status": "human_handoff",
+      "urgency": "urgent",
+      "assigned_technician_id": null,
+      "confirmed_time_slot": null,
+      "notes": "Safety-critical spark report escalated to human support"
+    }
+  ],
+  "waiting_list": [
+    {
+      "waiting_id": "W001",
+      "customer_id": "C011",
+      "appliance_type": "Washing Machine",
+      "problem_description": "Drum making loud thumping noise during spin cycle",
+      "preferred_time_slot": "10:00-12:00",
+      "priority": 1,
+      "status": "waiting"
+    },
+    {
+      "waiting_id": "W002",
+      "customer_id": "C012",
+      "appliance_type": "Air Conditioner",
+      "problem_description": "AC cooling stopped suddenly and display blinks",
+      "preferred_time_slot": "10:00-12:00",
+      "priority": 2,
+      "status": "waiting"
+    },
+    {
+      "waiting_id": "W003",
+      "customer_id": "C013",
+      "appliance_type": "Refrigerator",
+      "problem_description": "Freezer over-icing and water leaking onto kitchen floor",
+      "preferred_time_slot": "12:00-14:00",
+      "priority": 3,
+      "status": "waiting"
+    },
+    {
+      "waiting_id": "W004",
+      "customer_id": "C014",
+      "appliance_type": "Water Purifier",
+      "problem_description": "RO membrane replacement indicator blinking red",
+      "preferred_time_slot": "16:00-18:00",
+      "priority": 4,
+      "status": "waiting"
+    }
+  ]
+}

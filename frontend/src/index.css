@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f4f3ee;
+  --surface-card: #ffffff;
+  --surface-muted: #ebe8df;
+  --rail-dark: #0f1722;
+  --ink-primary: #121821;
+  --ink-secondary: #4e5968;
+  --accent-teal: #0d7a6f;
+  --accent-amber: #d97706;
+  --accent-crimson: #dc2626;
+  --border-subtle: #dedad0;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", monospace;
+}
+
+@keyframes subtleSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-enter {
+  animation: subtleSlideUp 220ms ease-out forwards;
+}
