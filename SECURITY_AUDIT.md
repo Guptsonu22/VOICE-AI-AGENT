@@ -29,14 +29,14 @@
 
 ---
 
-### 3. [HIGH] External Credentials in Local `.env` Rejected / Exhausted (`SEC-03`)
+### 3. [HIGH] External Credentials in Local `.env` Quota / Region Alignment (`SEC-03`)
 - **Affected File**: `.env` (verified untracked via `git ls-files`; excluded in `.gitignore`)
 - **Technical Explanation**: Observed during live integration runs:
-  1. `LANGCHAIN_API_KEY` in `.env` returned `403 Forbidden` from `https://api.smith.langchain.com/runs/multipart`.
+  1. `LANGCHAIN_API_KEY` previously returned `403 Forbidden` against `https://api.smith.langchain.com`, and **resolved cleanly (`HTTP 200 OK`)** once configured for the account's AWS LangSmith cluster (`https://aws.api.smith.langchain.com`), generating verified public traces (`dea62965...` and `69c23d01...`).
   2. `OPENAI_API_KEY` in `.env` returned `429 Too Many Requests` (`credit_balance_exhausted`).
 - **Secret Exposure Check**: Inspected `.gitignore`, `git status`, and built `frontend/dist/assets/*.js` — **0 secrets tracked in Git, 0 secrets bundled in frontend assets, 0 secret values logged or returned by API error responses** (`test_controlled_api_latency_budget` confirmed zero `shramii_dev_pass` / traceback leaks).
-- **Recommended Remediation**: Replace `.env` keys with an active funded `OPENAI_API_KEY` and valid `LANGCHAIN_API_KEY` with trace-ingest permissions before cloud tracing demos; rotate existing keys per good hygiene.
-- **Status**: **OPEN (External Configuration)** — application continues working reliably via built-in deterministic fallback modes (`Local Fallback` NLP + `LocalTfidfEmbeddings`).
+- **Recommended Remediation**: Replace/top up `OPENAI_API_KEY` in `.env` when live GPT completions are required; rotate keys per good hygiene.
+- **Status**: **LANGSMITH LIVE / OPENAI QUOTA OPEN** — application operates reliably via deterministic fallback (`LocalTfidfEmbeddings` + multilingual NLP) while uploading full LangGraph spans to LangSmith Cloud.
 
 ---
 

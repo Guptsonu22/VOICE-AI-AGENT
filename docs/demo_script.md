@@ -51,7 +51,7 @@ When you have a LangSmith API key:
    ```
    > **Auth & Permission Notes**:
    > - A **Tracing-Only (`lsv2_tr_...`)** key is **write-only** (`POST /runs` / `POST /runs/multipart`); it cannot read back traces via `GET /runs/<id>` or `GET /api/v1/sessions` (view traces directly in `https://smith.langchain.com`). If scoped to an organization/multi-workspace setup, set `LANGSMITH_WORKSPACE_ID=<workspace-uuid>`.
-   > - To verify trace URLs programmatically via the LangSmith SDK (`client.read_run`), use a **Personal Access Token (`lsv2_pt_...`)** or a read+write **Service Key (`lsv2_sk_...`)** matching your workspace region (`https://api.smith.langchain.com`, `https://eu.api.smith.langchain.com`, or `https://apac.api.smith.langchain.com`).
+   > - To verify trace URLs programmatically via the LangSmith SDK (`client.read_run`), use a **Personal Access Token (`lsv2_pt_...`)** or a read+write **Service Key (`lsv2_sk_...`)** matching your browser URL's regional endpoint (`https://api.smith.langchain.com`, `https://aws.api.smith.langchain.com` if on `aws.smith.langchain.com`, `https://eu.api.smith.langchain.com`, or `https://apac.api.smith.langchain.com`).
    > - Also ensure the target project (`shramii-voice-ai-agent`) exists in your LangSmith workspace if project auto-creation is disabled for restricted keys, and restart Uvicorn after editing `.env`.
 2. Restart the FastAPI backend cleanly so the live process picks up `.env`:
    ```powershell

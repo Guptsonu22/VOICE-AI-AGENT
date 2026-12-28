@@ -30,15 +30,14 @@
 | **AI & RAG Prompt Hardening** | Direct string interpolation without injection detection or output scrubbing | `is_prompt_injection()` escalation gate, XML untrusted-data boundaries, `_SECRET_LEAK_RE` output filter, `15s` timeout |
 | **Agent State Integrity** | Direct detail post could run against `no_answer`/`cancelled` visits; `schedule/assign` allowed booking `cancelled`/`urgent` | `BUG-01` state gate in `calling_agent.py`; `BUG-03` `409 Conflict` guard in `routes.py` |
 | **Database Concurrency** | Double-booking constraints existed, but rapid same-second `handoff_id` could collide | `BUG-02` UUID entropy suffix verified with 5 rapid creations; synchronized multi-thread booking race verified conflict-free |
-| **Automated Test Coverage** | `23` backend Pytest tests only; no `frontend/tests/` or `e2e/` | **41 automated tests** (`34` backend Pytest + `6` frontend Vitest + `1` Playwright E2E) + `UX-01` transcript loading indicators |
+| **Automated Test Coverage** | `23` backend Pytest tests only; no `frontend/tests/` or `e2e/` | **42 automated tests** (`35` backend Pytest + `6` frontend Vitest + `1` Playwright E2E) + live AWS LangSmith cloud tracing (`dea62965...` & `69c23d01...`) + `UX-01` loading indicators |
 
 ---
 
 ## 3. Conditions Required Before Public / Production Deployment
 
 1. **Replace External Keys in `.env` (Excluded from Git)**:
-   - Supply a funded `OPENAI_API_KEY` (current key returns `429 credit_balance_exhausted`).
-   - Supply an active `LANGCHAIN_API_KEY` (plus `LANGSMITH_WORKSPACE_ID` if using an org/multi-workspace `lsv2_tr_` or `lsv2_sk_` key) on `https://api.smith.langchain.com` (current `.env` key returns `403 Forbidden` across US/EU/APAC endpoints and note `lsv2_tr_` keys are write-only and cannot read back trace URLs via `GET /runs/<id>`).
+   - Supply a funded `OPENAI_API_KEY` (current `.env` key returns `429 credit_balance_exhausted`, triggering deterministic fallback; AWS LangSmith cloud tracing is already active via `https://aws.api.smith.langchain.com`).
 2. **Set `API_AUTH_KEY`** in production `.env` and enable TLS termination behind a reverse proxy (Nginx / Caddy / Cloud Load Balancer).
 3. **Verify Full Container Boot on Target Docker Host**: Run `docker compose up --build -d` on a machine with an active Docker engine daemon (since Docker Desktop was offline during local audit).
 4. **Add Distributed / Redis Rate Limiter & Persistent LangGraph Checkpointer** (`PostgresSaver`) before scaling horizontally beyond 1 backend worker (`InMemoryRateLimiter`, `IdempotencyCache`, and `MemorySaver` are per-process).
